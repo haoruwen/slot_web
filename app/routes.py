@@ -9,37 +9,68 @@ import os
 # 创建页面蓝图
 main_bp = Blueprint('main', __name__)
 
+
 def get_prize_images():
     """获取 static/prizes/ 文件夹中的所有图片文件"""
     prizes_dir = os.path.join(os.path.dirname(__file__), 'static', 'prizes')
     prize_images = []
-    
+
     if os.path.exists(prizes_dir):
         for filename in os.listdir(prizes_dir):
             if filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')):
                 prize_images.append(filename)
-    
+
     return sorted(prize_images)[:20]  # 排序以确保一致性
 
-# 首页路由
+
+def perform_draw(slot, tier, recipient_name):
+    """
+    一次完整的抽奖：检查积分 -> 抽奖并扣该 tier 库存 -> 扣积分 -> 写记录
+    顺序上先抽奖后扣积分，这样没库存时不会白扣用户积分。
+    :return: (prize, error_message)，成功时 error_message 为 None
+    """
+    cost = TIER_POINTS.get(tier)
+    if cost is None:
+        return None, INVALID_TIER_MESSAGE
+    if not slot.check_points(cost):
+        return None, POINTS_ERROR_MESSAGE
+
+    prize = slot.draw_prize(tier, recipient_name)
+    if not prize:
+        return None, PRIZE_ERROR_MESSAGE
+
+    slot.update_points(cost)
+    if prize['name'] == "Get_100_points":
+        slot.update_points(-100)
+    slot.update_record(recipient_name, tier, prize['id'])
+    return prize, None
+
+
+# 首页路由（管理员）
 @main_bp.route('/', methods=['GET', 'POST'])
 @login_required
 def admin_home():
+    # 普通用户不能访问首页，也不能改积分
+    if session.get('role') != 'administrator':
+        return redirect(url_for('main.draw'))
+
     admin = Administrator()
     if request.method == 'GET':
-        if session.get('role') != 'administrator':
-            # 普通用户不能访问首页，跳到 draw home 页面
-            return redirect(url_for('main.draw'))
         users = admin.get_all_users()
         return render_template('index.html', users=users)
-    if request.method == 'POST':
-        update_user_id = request.form['update_user']
-        update_user_points = request.form.get(f'points_{update_user_id}')
-        if update_user_points:
-            admin.update_user_points(update_user_id, update_user_points)
-        return redirect(url_for('main.admin_home'))
 
-@main_bp.route('/draw', methods=['GET', 'POST'])
+    # POST
+    update_user_id = request.form['update_user']
+    update_user_points = request.form.get(f'points_{update_user_id}')
+    if update_user_points:
+        try:
+            admin.update_user_points(update_user_id, update_user_points)
+        except ValueError:
+            pass  # 输入的不是整数，忽略
+    return redirect(url_for('main.admin_home'))
+
+
+@main_bp.route('/draw', methods=['GET'])
 @login_required
 def draw():
     current_user_id = session.get('user_id')
@@ -47,10 +78,9 @@ def draw():
         return redirect(url_for('user.login'))
     slot = Slot(current_user_id)
     avatar_path = slot.get_avatar_path()
-    if request.method == 'GET':
-        return render_template('draw_home.html', avatar_path = avatar_path)
+    return render_template('draw_home.html', avatar_path=avatar_path)
 
-    
+
 @main_bp.route('/draw/others', methods=['GET', 'POST'])
 @login_required
 def draw_others():
@@ -60,44 +90,33 @@ def draw_others():
     slot = Slot(current_user_id)
     avatar_path = slot.get_avatar_path()
     user_points = slot.get_points()
+    user_names = slot.get_users()
+
+    def render_page(error=None):
+        return render_template('draw_others.html', users=user_names, points=user_points,
+                               tiers=TIERS, error=error, avatar_path=avatar_path)
+
     if request.method == 'GET':
-        user_names = slot.get_users()
-        return render_template('draw_others.html', users=user_names, points = user_points, tiers=TIERS, avatar_path = avatar_path)
-    if request.method == 'POST':
-        selected_user = request.form.get('user')
-        if selected_user == RANDOM_USER:
-            selected_user = slot.get_random_user()
-        selected_tier = request.form.get('tier')
-        prize = None
-        user_names = slot.get_users()
-        if selected_tier == 'first':
-            if not slot.check_points(FIRST_TIER_POINTS):
-                return render_template('draw_others.html', users=user_names, points = user_points,tiers=TIERS, error=POINTS_ERROR_MESSAGE, avatar_path = avatar_path)
-            prize = slot.get_first_prize(selected_user)
-            if not prize:
-                return render_template('draw_others.html', users=user_names, points = user_points,tiers=TIERS, error=PRIZE_ERROR_MESSAGE, avatar_path = avatar_path)
-            slot.update_points(FIRST_TIER_POINTS)
-        elif selected_tier == 'second':
-            if not slot.check_points(SECOND_TIER_POINTS):
-                return render_template('draw_others.html', users=user_names, points = user_points,tiers=TIERS, error=POINTS_ERROR_MESSAGE, avatar_path = avatar_path)
-            prize = slot.get_second_prize()
-            if not prize:
-                return render_template('draw_others.html', users=user_names, points = user_points,tiers=TIERS, error=PRIZE_ERROR_MESSAGE, avatar_path = avatar_path)
-            slot.update_points(SECOND_TIER_POINTS)
-        else:
-            if not slot.check_points(THIRD_TIER_POINTS):
-                return render_template('draw_others.html', users=user_names, points = user_points,tiers=TIERS, error=POINTS_ERROR_MESSAGE, avatar_path = avatar_path)
-            prize = slot.get_third_prize()
-            if not prize:
-                return render_template('draw_others.html', users=user_names, points = user_points,tiers=TIERS, error=PRIZE_ERROR_MESSAGE, avatar_path = avatar_path)
-            slot.update_points(THIRD_TIER_POINTS)
-        if prize['name'] == "Get_100_points":
-            slot.update_points(-100)
-        slot.update_stock(prize['id'])
-        slot.update_record(selected_user, selected_tier, prize['id'])
-        prize_images = get_prize_images()
-        return render_template('result.html', prize=prize['name'], mode="others", prize_images=prize_images)
-    
+        return render_page()
+
+    # POST
+    selected_user = request.form.get('user')
+    if selected_user == RANDOM_USER:
+        selected_user = slot.get_random_user()
+    elif selected_user not in user_names:
+        selected_user = None
+    if not selected_user:
+        return render_page(INVALID_USER_MESSAGE)
+
+    selected_tier = request.form.get('tier')
+    prize, error = perform_draw(slot, selected_tier, selected_user)
+    if error:
+        return render_page(error)
+
+    return render_template('result.html', prize=prize['name'], mode="others",
+                           prize_images=get_prize_images())
+
+
 @main_bp.route('/draw/self', methods=['GET', 'POST'])
 @login_required
 def draw_self():
@@ -108,56 +127,53 @@ def draw_self():
     slot = Slot(current_user_id)
     avatar_path = slot.get_avatar_path()
     user_self_points = slot.get_points()
+
+    def render_page(error=None):
+        return render_template('draw_self.html', points=user_self_points, tiers=TIERS,
+                               error=error, avatar_path=avatar_path)
+
     if request.method == 'GET':
-        return render_template('draw_self.html', points = user_self_points, tiers=TIERS, avatar_path = avatar_path)
-    if request.method == 'POST':
-        selected_tier = request.form.get('tier')
-        prize = None
-        if selected_tier == 'first':
-            if not slot.check_points(FIRST_TIER_POINTS):
-                return render_template('draw_self.html', points = user_self_points, tiers=TIERS, error=POINTS_ERROR_MESSAGE, avatar_path = avatar_path)
-            prize = slot.get_first_prize(current_user_name)
-            if not prize:
-                return render_template('draw_self.html', points = user_self_points, tiers=TIERS, error=PRIZE_ERROR_MESSAGE, avatar_path = avatar_path)
-            slot.update_points(FIRST_TIER_POINTS)
-        elif selected_tier == 'second':
-            if not slot.check_points(SECOND_TIER_POINTS):
-                return render_template('draw_self.html',points = user_self_points, tiers=TIERS, error=POINTS_ERROR_MESSAGE, avatar_path = avatar_path)
-            prize = slot.get_second_prize()
-            if not prize:
-                return render_template('draw_self.html', points = user_self_points, tiers=TIERS, error=PRIZE_ERROR_MESSAGE, avatar_path = avatar_path)
-            slot.update_points(SECOND_TIER_POINTS)
-        else:
-            if not slot.check_points(THIRD_TIER_POINTS):
-                return render_template('draw_self.html', points = user_self_points, tiers=TIERS, error=POINTS_ERROR_MESSAGE, avatar_path = avatar_path)
-            prize = slot.get_third_prize()
-            if not prize:
-                return render_template('draw_self.html', points = user_self_points, tiers=TIERS, error=PRIZE_ERROR_MESSAGE, avatar_path = avatar_path)
-            slot.update_points(THIRD_TIER_POINTS)
-        if prize['name'] == "Get_100_points":
-            slot.update_points(-100)
-        slot.update_stock(prize['id'])
-        slot.update_record(current_user_name, selected_tier, prize['id'])
-        prize_images = get_prize_images()
-        return render_template('result.html', prize=prize['name'], mode="self", prize_images=prize_images)
+        return render_page()
+
+    # POST
+    selected_tier = request.form.get('tier')
+    prize, error = perform_draw(slot, selected_tier, current_user_name)
+    if error:
+        return render_page(error)
+
+    return render_template('result.html', prize=prize['name'], mode="self",
+                           prize_images=get_prize_images())
+
 
 @main_bp.route('/records', methods=['GET'])
 @login_required
 def records():
+    # 全部记录只给管理员看
+    if session.get('role') != 'administrator':
+        return redirect(url_for('main.draw'))
     admin = Administrator()
-    if request.method == 'GET':
-        all_records = admin.get_all_records()
-        return render_template('records.html', records=all_records)
+    all_records = admin.get_all_records()
+    return render_template('records.html', records=all_records)
+
+
+@main_bp.route('/stock', methods=['GET'])
+@login_required
+def stock():
+    # 库存只给管理员看
+    if session.get('role') != 'administrator':
+        return redirect(url_for('main.draw'))
+    admin = Administrator()
+    return render_template('stock.html', prizes=admin.get_prize_stock())
+
 
 @main_bp.route('/talent_records', methods=['GET'])
 @login_required
 def talent_records():
     current_user_name = session.get('username')
-    print(current_user_name)
     admin = Administrator()
-    if request.method == 'GET':
-        all_records = admin.get_user_records(current_user_name)
-        return render_template('talent_records.html', records=all_records)
+    all_records = admin.get_user_records(current_user_name)
+    return render_template('talent_records.html', records=all_records)
+
 
 def get_client_ip():
     # 获取真实 IP（支持反向代理）
@@ -165,7 +181,10 @@ def get_client_ip():
         return request.headers['X-Forwarded-For'].split(',')[0].strip()
     return request.remote_addr
 
+
 user_bp = Blueprint('user', __name__)
+
+
 @user_bp.route('/login', methods=['GET', 'POST'])
 def login():
     client_ip = get_client_ip()
@@ -175,13 +194,13 @@ def login():
 
     if request.method == 'GET':
         return render_template('login.html')
-    
+
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
 
         validate, info = user.validate(username, password)
-        
+
         if validate:
             session['user_id'] = info['id']
             session['username'] = info['name']
@@ -196,6 +215,7 @@ def login():
         if remaining_time == 0:
             return f"permission denied", 403
         return render_template('login.html', msg=info + ". %s attempts left before permanent ban." % remaining_time)
+
 
 @user_bp.route('/logout')
 def logout():

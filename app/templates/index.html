@@ -154,6 +154,7 @@
     <header>
         {% if session.username %}
             <span>Welcome, {{ session.username }}!</span>
+            <a href="{{ url_for('main.stock') }}">Stock</a>
             <a href="{{ url_for('main.records') }}">Records</a>
             <a href="{{ url_for('main.draw') }}">Draw Page</a>
             <a href="{{ url_for('user.logout') }}">Logout</a>
@@ -294,5 +295,3 @@
     </script>
 </body>
 </html>
-
-

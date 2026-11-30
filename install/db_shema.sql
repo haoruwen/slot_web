@@ -6,7 +6,7 @@ USE `db_slot`;
 CREATE TABLE IF NOT EXISTS `tbl_users` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
-  -- md5 hash of password
+  -- password hash (werkzeug generate_password_hash)
   `passwd` text NOT NULL,
   `role` enum('user', 'administrator') NOT NULL,
   `points` int NOT NULL,
@@ -26,16 +26,19 @@ CREATE TABLE IF NOT EXISTS `tbl_ip` (
     UNIQUE KEY `ip_address_UNIQUE_INDEX` (`ip_address`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 每个奖品在每个 tier 各有独立库存：
+--   某 tier 的库存 > 0 -> 该奖品在这个 tier 里能被抽到
+--   某 tier 的库存 = 0 -> 该奖品在这个 tier 里抽不到
+-- *_prob 是该 tier 内的相对权重（不需要加起来等于 100）
 CREATE TABLE IF NOT EXISTS `tbl_prize` (
     `id` int NOT NULL AUTO_INCREMENT,
     `name` VARCHAR(255) NOT NULL,
-    `stock` int NOT NULL,
-    `is_first_tier` TINYINT(1) NOT NULL,
-    `is_second_tier` TINYINT(1) NOT NULL,
-    `is_third_tier` TINYINT(1) NOT NULL,
-    `first_tier_prob` FLOAT NOT NULL,
-    `second_tier_prob` FLOAT NOT NULL,
-    `third_tier_prob` FLOAT NOT NULL,
+    `first_tier_stock` INT NOT NULL DEFAULT 0,
+    `second_tier_stock` INT NOT NULL DEFAULT 0,
+    `third_tier_stock` INT NOT NULL DEFAULT 0,
+    `first_tier_prob` FLOAT NOT NULL DEFAULT 0,
+    `second_tier_prob` FLOAT NOT NULL DEFAULT 0,
+    `third_tier_prob` FLOAT NOT NULL DEFAULT 0,
     PRIMARY KEY (`id`),
     UNIQUE KEY `name_UNIQUE_INDEX` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

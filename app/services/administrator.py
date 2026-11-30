@@ -60,3 +60,19 @@ class Administrator:
                 record = "🎉 You recived a %s-tier %s from %s at %s" % (row['tier'],row['prize_name'],row['from_name'], time_str)
                 records.append(record)
         return records
+
+
+    def get_prize_stock(self):
+        sql = "SELECT name, first_tier_stock, second_tier_stock, third_tier_stock FROM tbl_prize ORDER BY name"
+        rows = self.db_proxy.run_sql_select(sql)
+        prizes = []
+        for row in rows:
+            prizes.append({
+                'name': row['name'],
+                # 展示时 first/third 对调（和记录页一致）：
+                # 页面上的 Tier 1 = 数据库 third，页面上的 Tier 3 = 数据库 first
+                'tier1': row['third_tier_stock'],
+                'tier2': row['second_tier_stock'],
+                'tier3': row['first_tier_stock'],
+            })
+        return prizes
