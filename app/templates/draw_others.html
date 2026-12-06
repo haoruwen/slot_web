@@ -1385,24 +1385,8 @@
           const container = document.querySelector('.bg-container');
           if (!container || !element) return;
           
-          // 确保元素已经渲染
-          if (element.offsetWidth === 0 || element.offsetHeight === 0) {
-            // 如果元素还没有尺寸，延迟计算（最多重试3次）
-            const retryCount = parseInt(element.dataset.positionRetry || '0');
-            if (retryCount < 3) {
-              element.dataset.positionRetry = String(retryCount + 1);
-              setTimeout(() => calculateElementPosition(element, targetX, targetY, anchorX, anchorY, scale, rotate), 50);
-            } else {
-              // 如果重试3次仍然没有尺寸，强制显示元素（位置可能不准确，但至少可见）
-              element.classList.add('positioned');
-            }
-            return;
-          }
-          
-          // 清除重试计数
-          if (element.dataset.positionRetry) {
-            delete element.dataset.positionRetry;
-          }
+          // 元素还没有尺寸：不强制显示，等图片/布局就绪后会重新计算
+          if (element.offsetWidth === 0 || element.offsetHeight === 0) return;
           
           const containerWidth = container.offsetWidth;
           const containerHeight = container.offsetHeight;
@@ -1972,28 +1956,51 @@
           }
         }
         
-        document.addEventListener('DOMContentLoaded', function() {
-          requestAnimationFrame(function() {
-            setTimeout(calculateInitialPositions, 0);
-            // 调整按钮位置，确保不重叠
-            setTimeout(adjustButtonPositions, 50);
+        // 等待图片加载完成（成功或失败都算完成）
+        function whenImageReady(img) {
+          if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+          return new Promise(function(resolve) {
+            img.addEventListener('load', resolve, { once: true });
+            img.addEventListener('error', resolve, { once: true });
           });
-          
+        }
+        
+        function recalcAll() {
           const bgImg = document.querySelector('.bg-img');
-          if (bgImg && !bgImg.complete) {
-            bgImg.addEventListener('load', function() {
-              bgConfig.originalWidth = bgImg.naturalWidth || bgConfig.originalWidth;
-              bgConfig.originalHeight = bgImg.naturalHeight || bgConfig.originalHeight;
-              if (window.innerWidth !== window.initialWidth || window.innerHeight !== window.initialHeight) {
-                debouncedUpdatePositions();
-              }
-              // 调整按钮位置
-              adjustButtonPositions();
-            }, { once: true });
+          if (bgImg && bgImg.naturalWidth > 0) {
+            bgConfig.originalWidth = bgImg.naturalWidth;
+            bgConfig.originalHeight = bgImg.naturalHeight;
           }
+          updateAllElementPositions();
+          adjustButtonPositions();
+        }
+        
+        function initPositions() {
+          // 先立即算一次（背景图尺寸已知为 3840x2160，页面不用空等）
+          calculateInitialPositions();
+          adjustButtonPositions();
           
-          window.initialWidth = window.innerWidth;
-          window.initialHeight = window.innerHeight;
+          // 背景图和所有元素图片加载完后，再重算一次，修正任何晚到的布局变化
+          const imgs = Array.from(document.querySelectorAll('.bg-img, .bg-container .element'))
+            .filter(function(el) { return el.tagName === 'IMG'; });
+          Promise.all(imgs.map(whenImageReady)).then(recalcAll);
+          
+          // 字体加载完成后也重算（分数框的尺寸依赖字体）
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(recalcAll);
+          }
+        }
+        
+        // 整页资源全部加载完后再算一次兜底
+        window.addEventListener('load', recalcAll);
+        
+        // 从浏览器前进/后退缓存恢复页面时重算
+        window.addEventListener('pageshow', function(e) {
+          if (e.persisted) recalcAll();
+        });
+        
+        document.addEventListener('DOMContentLoaded', function() {
+          initPositions();
           
           window.addEventListener('resize', function() {
             debouncedUpdatePositions();
