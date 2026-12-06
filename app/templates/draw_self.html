@@ -671,19 +671,19 @@
     .tier-image-1,
     .bg-container .element.sock1 {
         /* left 和 top 由 JavaScript 动态计算 */
-        transform: translate(-50%, -50%) scale(1.5);
+        transform: translate(-50%, -50%) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
     }
     
     .tier-image-2,
     .bg-container .element.sock2 {
         /* left 和 top 由 JavaScript 动态计算 */
-        transform: translate(-50%, -50%) scale(1.5);
+        transform: translate(-50%, -50%) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
     }
     
     .tier-image-3,
     .bg-container .element.sock3 {
         /* left 和 top 由 JavaScript 动态计算 */
-        transform: translate(-50%, -50%) scale(1.5);
+        transform: translate(-50%, -50%) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
     }
     
     .tier-image::before,
@@ -705,7 +705,7 @@
     .bg-container .element.sock1:hover {
         opacity: 1;
         visibility: visible;
-        transform: translate(-50%, -50%) scale(1.5) translateY(-5px);
+        transform: translate(-50%, -50%) translateY(-5px) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
         filter: drop-shadow(0 8px 20px rgba(255, 215, 0, 0.7)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
     }
     
@@ -713,7 +713,7 @@
     .bg-container .element.sock2:hover {
         opacity: 1;
         visibility: visible;
-        transform: translate(-50%, -50%) scale(1.5) translateY(-5px);
+        transform: translate(-50%, -50%) translateY(-5px) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
         filter: drop-shadow(0 8px 20px rgba(255, 215, 0, 0.7)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
     }
     
@@ -721,7 +721,7 @@
     .bg-container .element.sock3:hover {
         opacity: 1;
         visibility: visible;
-        transform: translate(-50%, -50%) scale(1.5) translateY(-5px);
+        transform: translate(-50%, -50%) translateY(-5px) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
         filter: drop-shadow(0 8px 20px rgba(255, 215, 0, 0.7)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
     }
     
@@ -737,7 +737,7 @@
     .bg-container .element.sock1.selected {
         opacity: 1 !important;
         visibility: visible !important;
-        transform: translate(-50%, -50%) scale(1.5) translateY(-5px) !important;
+        transform: translate(-50%, -50%) translateY(-5px) scale(var(--s, 1.5)) rotate(var(--r, 0deg)) !important;
         filter: 
             drop-shadow(0 0 15px rgba(255, 215, 0, 0.9))
             drop-shadow(0 0 25px rgba(255, 215, 0, 0.5))
@@ -753,7 +753,7 @@
     .bg-container .element.sock2.selected {
         opacity: 1 !important;
         visibility: visible !important;
-        transform: translate(-50%, -50%) scale(1.5) translateY(-5px) !important;
+        transform: translate(-50%, -50%) translateY(-5px) scale(var(--s, 1.5)) rotate(var(--r, 0deg)) !important;
         filter: 
             drop-shadow(0 0 15px rgba(255, 215, 0, 0.9))
             drop-shadow(0 0 25px rgba(255, 215, 0, 0.5))
@@ -769,7 +769,7 @@
     .bg-container .element.sock3.selected {
         opacity: 1 !important;
         visibility: visible !important;
-        transform: translate(-50%, -50%) scale(1.5) translateY(-5px) !important;
+        transform: translate(-50%, -50%) translateY(-5px) scale(var(--s, 1.5)) rotate(var(--r, 0deg)) !important;
         filter: 
             drop-shadow(0 0 15px rgba(255, 215, 0, 0.9))
             drop-shadow(0 0 25px rgba(255, 215, 0, 0.5))
@@ -877,8 +877,11 @@
         min-width: 60px;
         min-height: 60px;
         position: fixed;
-        bottom: 20px;
+        bottom: 210px;   /* 调整按钮高度：数值越大越往上 */
         right: 20px;
+        --btn-scale: 1.8; /* 调整按钮大小（1 = 原始大小） */
+        transform: scale(var(--btn-scale));
+        transform-origin: center center;
         filter: 
             drop-shadow(0 0 3px rgba(255, 255, 255, 0.8))
             drop-shadow(0 0 6px rgba(255, 255, 255, 0.6))
@@ -900,7 +903,7 @@
     
     button[type="submit"]:hover,
     .bg-container .element.gift-btn:hover {
-        transform: scale(1.2);
+        transform: scale(calc(var(--btn-scale) * 1.2));
         filter: 
             drop-shadow(0 0 5px rgba(255, 255, 255, 1))
             drop-shadow(0 0 10px rgba(255, 255, 255, 0.9))
@@ -1251,8 +1254,8 @@
         const elementPositions = [
           {
             selector: '.main-avatar, .bg-container .element.bell-button',
-            targetX: 900,  // ⬅️ 修改这个值调整头像的X位置
-            targetY: 1160,  // ⬅️ 修改这个值调整头像的Y位置
+            targetX: 950,  // 修改这个值调整头像的X位置
+            targetY: 890,  // 修改这个值调整头像的Y位置
             anchorX: 0.5,  // 0.5 = 中心对齐
             anchorY: 0.5
           },
@@ -1265,30 +1268,36 @@
           },
           {
             selector: '.element.sock1, .tier-image-1',
-            targetX: 2330, // ⬅️ 修改这个值调整第一个袜子的X位置
-            targetY: 1380,  // ⬅️ 修改这个值调整第一个袜子的Y位置
+            targetX: 2200, // ⬅️ 修改这个值调整第一个袜子的X位置
+            targetY: 1060,  // ⬅️ 修改这个值调整第一个袜子的Y位置
             anchorX: 0.5,
-            anchorY: 0.5
+            anchorY: 0.5,
+            scale: 1.2,
+            rotate: -15
           },
           {
             selector: '.element.sock2, .tier-image-2',
-            targetX: 2885, // ⬅️ 修改这个值调整第二个袜子的X位置
-            targetY: 1270,  // ⬅️ 修改这个值调整第二个袜子的Y位置
+            targetX: 2780, // ⬅️ 修改这个值调整第二个袜子的X位置
+            targetY: 1295,  // ⬅️ 修改这个值调整第二个袜子的Y位置
             anchorX: 0.5,
-            anchorY: 0.5
+            anchorY: 0.5,
+            scale: 1.4,   // ⬅️ 第二个袜子的大小（1.5 = 原来的默认大小）
+            rotate: 15     // ⬅️ 第二个袜子的旋转角度（度，正数顺时针）
           },
           {
             selector: '.element.sock3, .tier-image-3',
-            targetX: 3495, // ⬅️ 修改这个值调整第三个袜子的X位置
-            targetY: 1410,  // ⬅️ 修改这个值调整第三个袜子的Y位置
+            targetX: 3350, // ⬅️ 修改这个值调整第三个袜子的X位置
+            targetY: 1100,  // ⬅️ 修改这个值调整第三个袜子的Y位置
             anchorX: 0.5,
-            anchorY: 0.5
+            anchorY: 0.5,
+            scale: 1.6,   // ⬅️ 第三个袜子的大小（1.5 = 原来的默认大小）
+            rotate: -20     // ⬅️ 第三个袜子的旋转角度（度，正数顺时针）
           }
           // 抽奖按钮使用固定定位，不在此配置中
         ];
         
         // 计算元素在 cover 模式下的位置
-        function calculateElementPosition(element, targetX, targetY, anchorX, anchorY) {
+        function calculateElementPosition(element, targetX, targetY, anchorX, anchorY, scale, rotate) {
           const container = document.querySelector('.bg-container');
           if (!container || !element) return;
           
@@ -1298,7 +1307,7 @@
             const retryCount = parseInt(element.dataset.positionRetry || '0');
             if (retryCount < 3) {
               element.dataset.positionRetry = String(retryCount + 1);
-              setTimeout(() => calculateElementPosition(element, targetX, targetY, anchorX, anchorY), 50);
+              setTimeout(() => calculateElementPosition(element, targetX, targetY, anchorX, anchorY, scale, rotate), 50);
             } else {
               // 如果重试3次仍然没有尺寸，强制显示元素（位置可能不准确，但至少可见）
               element.classList.add('positioned');
@@ -1372,6 +1381,10 @@
           // 应用位置
           element.style.left = elementLeft + 'px';
           element.style.top = elementTop + 'px';
+
+          // 通过 CSS 变量传入缩放/旋转，由样式表里的 transform 使用（hover/selected 状态也会保留）
+          if (scale !== undefined && scale !== null) element.style.setProperty('--s', scale);
+          if (rotate !== undefined && rotate !== null) element.style.setProperty('--r', rotate + 'deg');
           
           // 标记元素已定位，显示元素
           element.classList.add('positioned');
@@ -1391,7 +1404,9 @@
                 config.targetX,
                 config.targetY,
                 config.anchorX,
-                config.anchorY
+                config.anchorY,
+                config.scale,
+                config.rotate
               );
             });
           });

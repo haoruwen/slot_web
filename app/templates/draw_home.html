@@ -281,10 +281,10 @@
       
       {% if session.username %}
       <a href="{{ url_for('main.draw_self') }}" class="element button-image-1">
-          <img src="{{ url_for('static', filename='draw_home_buttons/' + session.username + '.png') }}" alt="Draw for Self">
+          <img src="{{ url_for('static', filename='draw_home_buttons/' + session.username + '.png') }}" width="920" height="320" alt="Draw for Self">
       </a>
       <a href="{{ url_for('main.draw_others') }}" class="element button-image-2">
-          <img src="{{ url_for('static', filename='draw_home_buttons/draw_for_others.png') }}" alt="Draw for Others">
+          <img src="{{ url_for('static', filename='draw_home_buttons/draw_for_others.png') }}" width="920" height="320" alt="Draw for Others">
       </a>
       {% endif %}
   </div>
@@ -326,24 +326,9 @@
       const container = document.querySelector('.bg-container');
       if (!container || !element) return;
       
-      // 确保元素已经渲染
-      if (element.offsetWidth === 0 || element.offsetHeight === 0) {
-        // 如果元素还没有尺寸，延迟计算（最多重试3次）
-        const retryCount = parseInt(element.dataset.positionRetry || '0');
-        if (retryCount < 3) {
-          element.dataset.positionRetry = String(retryCount + 1);
-          setTimeout(() => calculateElementPosition(element, targetX, targetY, anchorX, anchorY), 50);
-        } else {
-          // 如果重试3次仍然没有尺寸，强制显示元素（位置可能不准确，但至少可见）
-          element.classList.add('positioned');
-        }
-        return;
-      }
-      
-      // 清除重试计数
-      if (element.dataset.positionRetry) {
-        delete element.dataset.positionRetry;
-      }
+      // 元素还没有尺寸（图片未加载完）：不要显示，也不要强制定位，
+      // 等图片加载完后会由初始化逻辑重新计算
+      if (element.offsetWidth === 0 || element.offsetHeight === 0) return;
       
       const containerWidth = container.offsetWidth;
       const containerHeight = container.offsetHeight;
@@ -471,56 +456,51 @@
     // 创建防抖版本的按钮位置调整函数
     const debouncedAdjustButtons = debounce(adjustButtonPositions, 100);
     
-    // 初始位置计算（快速计算，不等待图片加载）
-    function calculateInitialPositions() {
-      // 使用配置的默认尺寸快速计算位置
-      const bgImg = document.querySelector('.bg-img');
-      if (bgImg && bgImg.naturalWidth > 0) {
-        // 如果背景图已加载，使用实际尺寸
-        bgConfig.originalWidth = bgImg.naturalWidth || bgConfig.originalWidth;
-        bgConfig.originalHeight = bgImg.naturalHeight || bgConfig.originalHeight;
-      }
-      // 否则使用配置中的默认尺寸
-      
-      // 立即计算并显示元素位置
-      updateAllElementPositions();
+    // 等待图片加载完成（成功或失败都算完成）
+    function whenImageReady(img) {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      return new Promise(function(resolve) {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      });
     }
     
-    // 等待 DOM 加载完成
-    document.addEventListener('DOMContentLoaded', function() {
-      // 立即计算初始位置（不等待图片加载）
-      // 使用 requestAnimationFrame 确保 DOM 已渲染
-      requestAnimationFrame(function() {
-        setTimeout(calculateInitialPositions, 0);
-        // 调整按钮位置，确保不重叠
-        setTimeout(adjustButtonPositions, 50);
+    // 图片全部加载完后再计算位置
+    function initPositions() {
+      const imgs = Array.from(document.querySelectorAll('.bg-img, .element img'));
+      Promise.all(imgs.map(whenImageReady)).then(function() {
+        const bgImg = document.querySelector('.bg-img');
+        if (bgImg && bgImg.naturalWidth > 0) {
+          bgConfig.originalWidth = bgImg.naturalWidth;
+          bgConfig.originalHeight = bgImg.naturalHeight;
+        }
+        updateAllElementPositions();
+        adjustButtonPositions();
       });
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+      initPositions();
       
-      // 如果背景图稍后加载完成，更新尺寸（但不再重新计算位置）
-      const bgImg = document.querySelector('.bg-img');
-      if (bgImg && !bgImg.complete) {
-        bgImg.addEventListener('load', function() {
-          // 更新配置中的实际尺寸，供 resize 时使用
-          bgConfig.originalWidth = bgImg.naturalWidth || bgConfig.originalWidth;
-          bgConfig.originalHeight = bgImg.naturalHeight || bgConfig.originalHeight;
-          // 如果窗口大小已改变，重新计算一次
-          if (window.innerWidth !== window.initialWidth || window.innerHeight !== window.initialHeight) {
-            debouncedUpdatePositions();
-          }
-          // 调整按钮位置
-          adjustButtonPositions();
-        }, { once: true });
-      }
-      
-      // 记录初始窗口尺寸
-      window.initialWidth = window.innerWidth;
-      window.initialHeight = window.innerHeight;
-      
-      // 只在窗口大小变化时重新计算位置
+      // 窗口大小变化时重新计算位置
       window.addEventListener('resize', function() {
         debouncedUpdatePositions();
         debouncedAdjustButtons();
       });
+    });
+    
+    // 兜底：整页 load 完成后再算一次（此时所有资源都已就绪）
+    window.addEventListener('load', function() {
+      updateAllElementPositions();
+      adjustButtonPositions();
+    });
+    
+    // 从浏览器前进/后退缓存（bfcache）恢复页面时也重新计算
+    window.addEventListener('pageshow', function(e) {
+      if (e.persisted) {
+        updateAllElementPositions();
+        adjustButtonPositions();
+      }
     });
   </script>
 </body>
