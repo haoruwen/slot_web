@@ -4,7 +4,6 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Main Page</title>
-  <!-- 预加载关键图片 -->
   <link rel="preload" as="image" href="{{ url_for('static', filename='background/board.png') }}">
   <link rel="preload" as="image" href="{{ url_for('static', filename='tiers/tier1.png') }}">
   <link rel="preload" as="image" href="{{ url_for('static', filename='tiers/tier2.png') }}">
@@ -360,10 +359,9 @@
         min-width: 250px;
         position: relative;
         margin-bottom: clamp(0.5rem, 1vw, 0.75rem);
-        display: none; /* 隐藏原有的select下拉框 */
+        display: none; 
     }
     
-    /* 用户选择模态框 */
     .user-modal {
         position: fixed;
         top: 0;
@@ -372,10 +370,7 @@
         height: 100%;
         background: rgba(0, 0, 0, 0.7);
         z-index: 10000;
-        /* 移除双重滚动，只在 body 层滚动 */
         overflow: hidden;
-        /* 移除 will-change，仅在动画时动态添加 */
-        /* 使用 opacity + visibility 替代 display: none，避免强制重排 */
         opacity: 0;
         visibility: hidden;
         display: flex;
@@ -384,7 +379,6 @@
         padding: clamp(1rem, 3vw, 2rem);
         transition: opacity 0.15s ease, visibility 0.15s ease;
         pointer-events: none;
-        /* 完全移除 backdrop-filter，大幅提升性能 */
     }
     
     .user-modal.active {
@@ -393,13 +387,11 @@
         pointer-events: auto;
     }
     
-    /* 动画完成后移除 will-change（通过JS动态管理） */
     .user-modal.active.animation-complete {
         will-change: auto;
     }
     
     .user-grid {
-        /* 优化布局性能 */
         contain: layout style paint;
     }
     
@@ -407,7 +399,6 @@
         background: rgba(139, 69, 19, 0.95);
         border-radius: clamp(1.5rem, 3vw, 2rem);
         border: 3px solid rgba(255, 215, 0, 0.8);
-        /* 大幅减少 box-shadow 层数：从3层减少到1层，提升性能 */
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
         width: 90%;
         max-width: min(90vw, 2000px);
@@ -417,7 +408,6 @@
         display: flex;
         flex-direction: column;
         position: relative;
-        /* 合并动画：只使用 opacity，移除 transform */
         opacity: 0;
         transition: opacity 0.15s ease;
     }
@@ -439,7 +429,6 @@
         color: #ffd700;
         font-size: clamp(0.875rem, 1.8vw, 1.125rem);
         font-weight: 700;
-        /* 减少 text-shadow 层数：从3层减少到1层，提升性能 */
         text-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
         margin: 0;
         line-height: 1.2;
@@ -465,7 +454,6 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        /* 精确指定需要过渡的属性，避免监听所有属性 */
         transition: transform 0.2s ease, color 0.2s ease;
         line-height: 1;
         text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
@@ -488,7 +476,6 @@
         background: transparent !important;
         background-image: none !important;
         transform: translateY(-50%) scale(1.15) !important;
-        /* 简化 text-shadow，减少层数 */
         text-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
         animation: none !important;
     }
@@ -507,7 +494,6 @@
         border-radius: clamp(0.75rem, 1.5vw, 1rem);
         color: #fff8dc;
         outline: none;
-        /* 明确指定需要过渡的属性，避免监听所有属性 */
         transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
         box-sizing: border-box;
     }
@@ -515,7 +501,6 @@
     .user-modal-search input:focus {
         border-color: rgba(255, 215, 0, 0.9);
         background: rgba(139, 69, 19, 0.7);
-        /* 简化 box-shadow，减少性能开销 */
         box-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
     }
     
@@ -528,7 +513,6 @@
         overflow-y: auto;
         flex: 1;
         min-height: 0;
-        /* 优化滚动性能 */
         overflow-anchor: none;
         transform: translateZ(0);
         -webkit-overflow-scrolling: touch;
@@ -551,7 +535,6 @@
         border: 2px solid rgba(255, 215, 0, 0.3);
         transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
         position: relative;
-        /* 移除持续存在的 will-change，仅在 hover 时动态添加 */
     }
     
     .user-item.hidden {
@@ -562,26 +545,32 @@
         background: rgba(139, 69, 19, 0.5);
         border-color: rgba(255, 215, 0, 0.7);
         transform: translateY(-3px) scale(1.03);
-        /* 移除 box-shadow，减少性能开销 */
-        /* 动态添加 will-change 提示浏览器优化 */
         will-change: transform;
     }
     
     .user-item.selected {
         background: rgba(255, 215, 0, 0.2);
         border-color: rgba(255, 215, 0, 0.9);
-        /* 移除 box-shadow，减少性能开销 */
     }
     
-    .user-item-avatar {
+    .user-item-avatar-frame {
         width: clamp(60px, 8vw, 100px);
         height: clamp(60px, 8vw, 100px);
         border-radius: 50%;
-        object-fit: cover;
+        overflow: hidden;
         border: 3px solid rgba(255, 215, 0, 0.5);
         margin-bottom: clamp(0.5rem, 1vw, 0.75rem);
-        /* 移除 box-shadow，大幅提升性能 */
-        transition: border-color 0.2s ease, opacity 0.2s ease;
+        transition: border-color 0.2s ease;
+        --avatar-img-scale: 2;
+    }
+    
+    .user-item-avatar {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(var(--avatar-img-scale, 1.3));
+        transition: opacity 0.2s ease;
         opacity: 0.7;
     }
     
@@ -589,9 +578,8 @@
         opacity: 1;
     }
     
-    .user-item:hover .user-item-avatar {
+    .user-item:hover .user-item-avatar-frame {
         border-color: rgba(255, 215, 0, 0.9);
-        /* 移除 box-shadow，减少性能开销 */
     }
     
     .user-item-name {
@@ -599,14 +587,12 @@
         font-size: clamp(0.75rem, 1.5vw, 1rem);
         font-weight: 600;
         text-align: center;
-        /* 简化 text-shadow，减少性能开销 */
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
         word-break: break-word;
     }
     
     .user-item.selected .user-item-name {
         color: #ffd700;
-        /* 简化 text-shadow */
         text-shadow: 0 0 8px rgba(255, 215, 0, 0.8);
     }
     
@@ -630,7 +616,6 @@
         }
     }
     
-    /* 响应式设计 */
     @media (max-width: 768px) {
         .user-grid {
             grid-template-columns: repeat(5, 1fr);
@@ -649,7 +634,7 @@
             gap: clamp(0.5rem, 1vw, 0.75rem);
         }
         
-        .user-item-avatar {
+        .user-item-avatar-frame {
             width: clamp(50px, 10vw, 70px);
             height: clamp(50px, 10vw, 70px);
         }
@@ -715,19 +700,16 @@
     
     .tier-image-1,
     .bg-container .element.sock1 {
-        /* left 和 top 由 JavaScript 动态计算 */
         transform: translate(-50%, -50%) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
     }
     
     .tier-image-2,
     .bg-container .element.sock2 {
-        /* left 和 top 由 JavaScript 动态计算 */
         transform: translate(-50%, -50%) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
     }
     
     .tier-image-3,
     .bg-container .element.sock3 {
-        /* left 和 top 由 JavaScript 动态计算 */
         transform: translate(-50%, -50%) scale(var(--s, 1.5)) rotate(var(--r, 0deg));
     }
     
@@ -845,7 +827,6 @@
         }
     }
     
-    /* 分数显示样式 */
     .bg-container .element.points-display {
         width: 20%;
         max-width: 20vw;
@@ -922,12 +903,12 @@
         min-width: 60px;
         min-height: 60px;
         position: fixed;
-        bottom: 210px;   /* 调整按钮高度：数值越大越往上 */
+        bottom: 210px;   
         right: 20px;
-        --btn-scale: 1.8; /* 调整按钮大小（1 = 原始大小）*/
+        --btn-scale: 1.8; 
         transform: scale(var(--btn-scale));
         transform-origin: center center;
-        filter: none;   /* 未选中时没有光晕 */
+        filter: none;   
         transition: all 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
         cursor: pointer;
         pointer-events: auto;
@@ -1072,7 +1053,6 @@
         }
     }
     
-    /* 响应式设计 - 移动设备 */
     @media (max-width: 768px) {
         html {
             font-size: 14px;
@@ -1110,7 +1090,6 @@
         }
     }
     
-    /* 响应式设计 - 小屏幕设备 */
     @media (max-width: 480px) {
         html {
             font-size: 12px;
@@ -1156,7 +1135,6 @@
         }
     }
     
-    /* 响应式设计 - 大屏幕设备 */
     @media (min-width: 1200px) {
         html {
             font-size: 18px;
@@ -1180,7 +1158,7 @@
             gap: clamp(0.75rem, 1.5vw, 1.25rem);
         }
         
-        .user-item-avatar {
+        .user-item-avatar-frame {
             width: clamp(80px, 10vw, 130px);
             height: clamp(80px, 10vw, 130px);
         }
@@ -1198,7 +1176,6 @@
         }
     }
 
-    /* 响应式设计 - 超大屏幕设备 (2560px+) */
     @media (min-width: 2560px) {
         .home-btn, .logout-btn {
             max-width: 10vw;
@@ -1218,7 +1195,7 @@
             gap: clamp(1rem, 2vw, 1.5rem);
         }
         
-        .user-item-avatar {
+        .user-item-avatar-frame {
             width: clamp(100px, 12vw, 150px);
             height: clamp(100px, 12vw, 150px);
         }
@@ -1283,7 +1260,6 @@
                   </form>
               </div>
               
-              <!-- 用户选择模态框 - 移到body层级 -->
               <div class="user-modal" id="userModal">
                   <div class="user-modal-content">
                       <div class="user-modal-header">
@@ -1297,16 +1273,14 @@
                           <div class="user-grid" id="userGrid">
                               {% for u in users %}
                               <div class="user-item" data-username="{{ u }}">
-                                  {% if u == 'random' %}
-                                  <div class="user-item-avatar" style="background: linear-gradient(135deg, rgba(255, 215, 0, 0.3), rgba(255, 193, 7, 0.3)); display: flex; align-items: center; justify-content: center; font-size: clamp(1.5rem, 3vw, 2rem); border-radius: 50%; width: clamp(60px, 8vw, 100px); height: clamp(60px, 8vw, 100px); border: 3px solid rgba(255, 215, 0, 0.5); margin-bottom: clamp(0.5rem, 1vw, 0.75rem);">🎲</div>
-                                  {% else %}
-                                  <img class="user-item-avatar lazy-avatar" 
-                                       data-src="{{ url_for('static', filename='avatars/' + u + '.png') }}" 
-                                       src="{{ url_for('static', filename='avatars/default.png') }}" 
-                                       alt="{{ u }}"
-                                       loading="lazy"
-                                       onerror="this.src='{{ url_for('static', filename='avatars/default.png') }}'">
-                                  {% endif %}
+                                  <div class="user-item-avatar-frame">
+                                      <img class="user-item-avatar lazy-avatar" 
+                                           data-src="{{ url_for('static', filename='avatars/' + u + '.png') }}" 
+                                           src="{{ url_for('static', filename='avatars/default.png') }}" 
+                                           alt="{{ u }}"
+                                           loading="lazy"
+                                           onerror="this.src='{{ url_for('static', filename='avatars/default.png') }}'">
+                                  </div>
                                   <div class="user-item-name">{{ u }}</div>
                               </div>
                               {% endfor %}
@@ -1341,47 +1315,44 @@
           },
           {
             selector: '.element.points-display',
-            targetX: 2300,  // ⬅️ 修改这个值调整分数显示的X位置
-            targetY: 430,  // ⬅️ 修改这个值调整分数显示的Y位置
+            targetX: 2300,  
+            targetY: 430,  
             anchorX: 0.5,
             anchorY: 0.5
           },
           {
             selector: '.element.sock1, .tier-image-1',
-            targetX: 2200, // ⬅️ 修改这个值调整第一个袜子的X位置
-            targetY: 1060,  // ⬅️ 修改这个值调整第一个袜子的Y位置
+            targetX: 2200, 
+            targetY: 1060,  
             anchorX: 0.5,
             anchorY: 0.5,
-            scale: 1.2,   // ⬅️ 第一棵树的大小（1.5 = 原来的默认大小）
-            rotate: -15     // ⬅️ 第一棵树的旋转角度（度，正数顺时针）
+            scale: 1.2,  
+            rotate: -15     
           },
           {
             selector: '.element.sock2, .tier-image-2',
-            targetX: 2780, // ⬅️ 修改这个值调整第二个袜子的X位置
-            targetY: 1295,  // ⬅️ 修改这个值调整第二个袜子的Y位置
+            targetX: 2780, 
+            targetY: 1295,  
             anchorX: 0.5,
             anchorY: 0.5,
-            scale: 1.4,   // ⬅️ 第二棵树的大小（1.5 = 原来的默认大小）
-            rotate: 15     // ⬅️ 第二棵树的旋转角度（度，正数顺时针）
+            scale: 1.4,   
+            rotate: 15    
           },
           {
             selector: '.element.sock3, .tier-image-3',
-            targetX: 3350, // ⬅️ 修改这个值调整第三个袜子的X位置
-            targetY: 1100,  // ⬅️ 修改这个值调整第三个袜子的Y位置
+            targetX: 3350, 
+            targetY: 1100,  
             anchorX: 0.5,
             anchorY: 0.5,
-            scale: 1.6,   // ⬅️ 第三棵树的大小（1.5 = 原来的默认大小）
-            rotate: -20     // ⬅️ 第三棵树的旋转角度（度，正数顺时针）
+            scale: 1.6,   
+            rotate: -20     
           }
-          // 抽奖按钮使用固定定位，不在此配置中
         ];
         
-        // 计算元素在 cover 模式下的位置
         function calculateElementPosition(element, targetX, targetY, anchorX, anchorY, scale, rotate) {
           const container = document.querySelector('.bg-container');
           if (!container || !element) return;
           
-          // 元素还没有尺寸：不强制显示，等图片/布局就绪后会重新计算
           if (element.offsetWidth === 0 || element.offsetHeight === 0) return;
           
           const containerWidth = container.offsetWidth;
@@ -1389,13 +1360,11 @@
           
           if (containerWidth === 0 || containerHeight === 0) return;
           
-          // 计算背景图的宽高比
           const bgAspectRatio = bgConfig.originalWidth / bgConfig.originalHeight;
           const containerAspectRatio = containerWidth / containerHeight;
           
           let displayWidth, displayHeight, offsetX = 0, offsetY = 0;
           
-          // 计算 cover 模式下的实际显示尺寸和偏移
           if (bgAspectRatio > containerAspectRatio) {
             displayHeight = containerHeight;
             displayWidth = displayHeight * bgAspectRatio;
@@ -1437,7 +1406,6 @@
           element.style.left = elementLeft + 'px';
           element.style.top = elementTop + 'px';
 
-          // 通过 CSS 变量传入缩放/旋转，由样式表里的 transform 使用（hover/selected 状态也会保留）
           if (scale !== undefined && scale !== null) element.style.setProperty('--s', scale);
           if (rotate !== undefined && rotate !== null) element.style.setProperty('--r', rotate + 'deg');
           
@@ -1493,17 +1461,13 @@
             const homeBtnRect = homeBtn.getBoundingClientRect();
             const homeBtnWidth = homeBtnRect.width; // home-btn 的宽度（px）
             
-            // 计算 home-btn 应该的 right 值（像素）
-            // 需要确保 home-btn 的右边缘在 logout-btn 的左边缘左边，并留出间距
-            const spacing = 16; // 16px 的间距（约 1rem）
+            const spacing = 16; 
             const homeBtnRight = logoutRight + logoutWidth + spacing;
             
-            // 设置 home-btn 的 right 值（使用像素值，更精确）
             homeBtn.style.right = homeBtnRight + 'px';
           }
         }
         
-        // 创建防抖版本的按钮位置调整函数
         const debouncedAdjustButtons = debounce(adjustButtonPositions, 100);
         
         function selectTier(tier) {
