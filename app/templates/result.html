@@ -56,6 +56,34 @@
         }
     }
     
+
+    /* ===== 抽奖视频：全屏铺满，位于卡片和背景之间 ===== */
+    .draw-video {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+        background: transparent;
+        pointer-events: none;
+    }
+    
+    /* ===== 视频播到指定时间点之前，奖品相关内容保持隐藏 ===== */
+    .reveal {
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(12px);
+        transition: opacity 0.6s ease, transform 0.6s ease, visibility 0.6s ease;
+    }
+    
+    .reveal.show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+    
     .card { 
         display: inline-block; 
         background: transparent;
@@ -529,28 +557,35 @@
   </style>
 </head>
 <body>
+  {% if prize %}
+  <!-- 抽奖视频：页面一加载就静音自动播放 -->
+  <video class="draw-video" id="drawVideo" muted playsinline autoplay preload="auto">
+    <source src="{{ url_for('static', filename='draw_animation.mp4') }}" type="video/mp4">
+  </video>
+  {% endif %}
+
   <!-- 彩带容器 -->
   <div class="confetti-container" id="confettiContainer"></div>
   
   <div class="card">
     {% if prize %}
-      <div class="congratulations-text" id="congratulationsText">
-        <div class="finding-text" id="findingText">✨ Finding the perfect gift... ✨</div>
-        <h2 id="congratulationsTitle" style="display: none;">🎉 Congratulations! 🎉</h2>
-        <div class="prize-name" id="prizeName" style="display: none;">You won: <span id="prizeNameDisplay">{{ prize|replace('_', ' ') }}</span></div>
+      <div class="congratulations-text reveal">
+        <h2 id="congratulationsTitle">🎉 Congratulations! 🎉</h2>
+        <div class="prize-name" id="prizeName">You won: <span id="prizeNameDisplay">{{ prize|replace('_', ' ') }}</span></div>
       </div>
-      <div class="prize-carousel" id="prizeCarousel">
-        <div class="prize-carousel-container" id="prizeCarouselContainer">
-          <!-- Images will be loaded by JavaScript -->
+      <div class="prize-carousel reveal" id="prizeCarousel">
+        <div class="prize-carousel-container">
+          <div class="prize-carousel-item active winner">
+            <img src="{{ url_for('static', filename='prizes/' + prize + '.png') }}" alt="{{ prize|replace('_', ' ') }}" onerror="this.style.display='none'">
+          </div>
         </div>
       </div>
-      <div class="prize" style="display: none;">{{ prize|replace('_', ' ') }}</div>
     {% else %}
       <h1>No Result</h1>
       <div class="prize" style="color:rgba(255, 248, 220, 0.6);">No Result</div>
     {% endif %}
 
-    <div class="buttons">
+    <div class="buttons{% if prize %} reveal{% endif %}">
         <a class="button"
         href="{% if mode == 'self' %}{{ url_for('main.draw_self') }}
              {% else %}{{ url_for('main.draw_others') }}{% endif %}">
@@ -561,203 +596,78 @@
   
   <script>
     {% if prize %}
-    // List of all prize images - dynamically loaded from static/prizes/ folder
-    const prizeImages = [
-      {% if prize_images %}
-        {% for image_name in prize_images %}
-      "{{ url_for('static', filename='prizes/' + image_name) }}"{% if not loop.last %},{% endif %}
-        {% endfor %}
-      {% endif %}
-    ];
+    // 视频播放到第几秒时显示奖品（单位：秒）
+    const REVEAL_AT = 3.0;
+    // 兜底：如果视频卡住/迟迟播不到 REVEAL_AT，最多等这么久（毫秒）就强制显示奖品
+    const MAX_WAIT_MS = 12000;
     
-    // Shuffle images randomly
-    function shuffleArray(array) {
-      const shuffled = [...array];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    const video = document.getElementById('drawVideo');
+    let revealed = false;
+    
+    function createConfetti() {
+      const confettiContainer = document.getElementById('confettiContainer');
+      if (!confettiContainer) return;
+      
+      const colors = ['#ffed4e', '#ff8787', '#6dd5ce'];
+      const positions = [5, 12, 18, 25, 32, 38, 45, 52, 58, 65, 72, 78, 85, 92, 8, 22, 35, 48, 62, 75, 88, 15, 42, 68];
+      
+      for (let i = 0; i < 24; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = (positions[i] || (Math.random() * 100)) + '%';
+        confetti.style.background = colors[i % 3];
+        confetti.style.animationDelay = (Math.random() * 0.3) + 's';
+        confetti.style.animationDuration = (3.7 + Math.random() * 0.8) + 's';
+        confettiContainer.appendChild(confetti);
+        
+        setTimeout(() => {
+          if (confetti.parentNode) confetti.parentNode.removeChild(confetti);
+        }, 6000);
       }
-      return shuffled;
     }
     
-    // Get prize name from template
-    const prizeName = "{{ prize }}";
+    // 显示奖品文字、图片、按钮，并撒彩带（只会执行一次）
+    function revealPrize() {
+      if (revealed) return;
+      revealed = true;
+      document.querySelectorAll('.reveal').forEach(el => el.classList.add('show'));
+      createConfetti();
+    }
     
-    // Build prize image path directly: static/prizes/{prize}.png
-    const prizeImagePath = "{{ url_for('static', filename='prizes/' + prize + '.png') }}";
-    
-    // Single cycle with random order, but ensure prize image is at the end
-    let shuffledImages = shuffleArray(prizeImages);
-    
-    // Remove prize image from shuffled array if it exists, then add it at the end
-    shuffledImages = shuffledImages.filter(img => img !== prizeImagePath);
-    shuffledImages.push(prizeImagePath);
-    
-    const allImages = shuffledImages;
-    
-    // Preload all images before starting carousel
-    // 使用更智能的预加载，利用浏览器缓存
-    function preloadImages(imageSources, callback) {
-      let loadedCount = 0;
-      const totalImages = imageSources.length;
-      
-      if (totalImages === 0) {
-        callback();
+    // 用 requestAnimationFrame 盯着视频的播放时间，比 timeupdate 事件（约 250ms 一次）更精确
+    function watchVideoTime() {
+      if (revealed) return;
+      if (video.currentTime >= REVEAL_AT) {
+        revealPrize();
         return;
       }
-      
-      // 检查图片是否已在浏览器缓存中
-      imageSources.forEach((imageSrc, index) => {
-        const img = new Image();
-        // 设置缓存策略
-        img.crossOrigin = 'anonymous';
-        
-        // 尝试从缓存加载
-        img.onload = function() {
-          loadedCount++;
-          if (loadedCount === totalImages) {
-            callback();
-          }
-        };
-        img.onerror = function() {
-          loadedCount++;
-          if (loadedCount === totalImages) {
-            callback();
-          }
-        };
-        
-        // 使用时间戳确保缓存有效性（但服务端已设置缓存头，这里主要是触发缓存检查）
-        img.src = imageSrc;
+      requestAnimationFrame(watchVideoTime);
+    }
+    
+    if (video) {
+      // 后台标签页里 rAF 会暂停，所以 timeupdate 也检查一次
+      video.addEventListener('timeupdate', function() {
+        if (video.currentTime >= REVEAL_AT) revealPrize();
       });
-    }
-    
-    // Create carousel items
-    const container = document.getElementById('prizeCarouselContainer');
-    allImages.forEach((imageSrc, index) => {
-      const item = document.createElement('div');
-      item.className = 'prize-carousel-item';
-      const img = document.createElement('img');
-      img.src = imageSrc;
-      img.alt = `Prize ${index + 1}`;
-      img.onerror = function() {
-        this.style.display = 'none';
-      };
-      item.appendChild(img);
-      container.appendChild(item);
-    });
-    
-    // Wait for all images to load before starting carousel
-    preloadImages(allImages, function() {
-      // All images loaded, start carousel
-      startCarousel();
-    });
-    
-    function startCarousel() {
-      // Carousel animation with increasing speed
-      let currentIndex = 0;
-      const totalItems = allImages.length;
-      const carouselItems = document.querySelectorAll('.prize-carousel-item');
-      const prizeCarousel = document.getElementById('prizeCarousel');
-      let currentInterval = 150; // Start with 150ms
-      let carouselInterval;
-      const speedUpThreshold = Math.floor(totalItems * 0.7); // Speed up in last 30%
-      const finalSpeedThreshold = Math.floor(totalItems * 0.9); // Very fast in last 10%
+      // 视频出错或提前结束：直接显示奖品，保证用户一定能看到结果
+      video.addEventListener('error', revealPrize);
+      video.addEventListener('ended', revealPrize);
       
-      function moveCarousel() {
-        // Remove active class from all items
-        carouselItems.forEach(item => {
-          item.classList.remove('active');
+      // 立刻开始播放（有 autoplay 属性，这里再显式调用一次作为保险）
+      const p = video.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function() {
+          // 浏览器拦截了自动播放：不要让用户卡住，直接显示奖品
+          revealPrize();
         });
-        
-        if (currentIndex < totalItems) {
-          // Show current image
-          carouselItems[currentIndex].classList.add('active');
-          
-          // Speed up as we approach the end
-          if (currentIndex >= finalSpeedThreshold) {
-            // Very fast in last 10%
-            if (currentInterval > 50) {
-              clearInterval(carouselInterval);
-              currentInterval = 50;
-              carouselInterval = setInterval(moveCarousel, currentInterval);
-            }
-          } else if (currentIndex >= speedUpThreshold) {
-            // Speed up in last 30%
-            if (currentInterval > 80) {
-              clearInterval(carouselInterval);
-              currentInterval = 80;
-              carouselInterval = setInterval(moveCarousel, currentInterval);
-            }
-          }
-          
-          currentIndex++;
-        } else {
-          // After 1 cycle, stop and show the prize image (last image)
-          clearInterval(carouselInterval);
-          // The last image should be the prize image
-          const lastIndex = totalItems - 1;
-          
-          // Remove active from all items
-          carouselItems.forEach(item => {
-            item.classList.remove('active', 'winner');
-          });
-          
-          // Add active and winner class to prize image
-          carouselItems[lastIndex].classList.add('active', 'winner');
-          
-          // Create confetti effect
-          createConfetti();
-          
-          // Change text from "Finding..." to "Congratulations!"
-          const findingText = document.getElementById('findingText');
-          const congratulationsTitle = document.getElementById('congratulationsTitle');
-          const prizeName = document.getElementById('prizeName');
-          
-          if (findingText && congratulationsTitle && prizeName) {
-            setTimeout(() => {
-              findingText.style.display = 'none';
-              congratulationsTitle.style.display = 'block';
-              prizeName.style.display = 'block';
-            }, 300);
-          }
-        }
-        
-        function createConfetti() {
-          const confettiContainer = document.getElementById('confettiContainer');
-          if (!confettiContainer) return;
-          
-          // Create more confetti pieces for better effect (24 instead of 18)
-          const colors = ['#ffed4e', '#ff8787', '#6dd5ce'];
-          
-          for (let i = 0; i < 24; i++) {
-            const confetti = document.createElement('div');
-            confetti.className = 'confetti';
-            // Use predefined positions for better distribution
-            const positions = [5, 12, 18, 25, 32, 38, 45, 52, 58, 65, 72, 78, 85, 92, 8, 22, 35, 48, 62, 75, 88, 15, 42, 68];
-            confetti.style.left = (positions[i] || (Math.random() * 100)) + '%';
-            confetti.style.background = colors[i % 3];
-            confetti.style.animationDelay = (Math.random() * 0.3) + 's';
-            confetti.style.animationDuration = (3.7 + Math.random() * 0.8) + 's';
-            confettiContainer.appendChild(confetti);
-            
-            // Remove confetti after animation
-            setTimeout(() => {
-              if (confetti.parentNode) {
-                confetti.parentNode.removeChild(confetti);
-              }
-            }, 6000);
-          }
-        }
       }
-      
-      // Start carousel
-      carouselInterval = setInterval(moveCarousel, currentInterval);
-      
-      // Initial display - show first image
-      if (carouselItems.length > 0) {
-        carouselItems[0].classList.add('active');
-      }
+      requestAnimationFrame(watchVideoTime);
+    } else {
+      revealPrize();
     }
+    
+    // 最终兜底：无论如何，超过 MAX_WAIT_MS 就显示奖品
+    setTimeout(revealPrize, MAX_WAIT_MS);
     {% endif %}
   </script>
 </body>
