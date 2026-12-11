@@ -505,7 +505,7 @@
   
   <script>
     {% if prize %}
-    const REVEAL_AT_TIER = {{ 3 if (prize|string|lower) == 'lol.' else 2 }};
+    const REVEAL_AT_TIER = {{ 2.5 if (prize|string|lower) == 'lol.' else 1.5 }};
     const MAX_WAIT_MS = 45000;
     
     const drawVideo = document.getElementById('drawVideo');
