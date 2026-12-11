@@ -902,14 +902,12 @@
         max-height: 10vw;
         min-width: 60px;
         min-height: 60px;
-        position: fixed;
-        bottom: 210px;   
-        right: 20px;
+        position: absolute;   /* left/top 由 JS 按背景图坐标计算，位置见 elementPositions 里的 .gift-btn */
         --btn-scale: 1.8; 
         transform: scale(var(--btn-scale));
         transform-origin: center center;
         filter: none;   
-        transition: all 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
+        transition: transform 0.3s ease, filter 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
         cursor: pointer;
         pointer-events: auto;
         z-index: 998;
@@ -1346,6 +1344,13 @@
             anchorY: 0.5,
             scale: 1.6,   
             rotate: -20     
+          },
+          {
+            selector: '.element.gift-btn',
+            targetX: 3600,  // ⬅️ 抽奖按钮的X位置（背景图坐标，和三棵树同一套坐标系）
+            targetY: 1470,  // ⬅️ 抽奖按钮的Y位置
+            anchorX: 0.5,
+            anchorY: 0.5
           }
         ];
         
@@ -1416,9 +1421,6 @@
           elementPositions.forEach(config => {
             const elements = document.querySelectorAll(config.selector);
             elements.forEach(element => {
-              if (element.classList.contains('gift-btn') || element.type === 'submit') {
-                return;
-              }
               calculateElementPosition(
                 element,
                 config.targetX,

@@ -876,14 +876,12 @@
         max-height: 10vw;
         min-width: 60px;
         min-height: 60px;
-        position: fixed;
-        bottom: 210px;   /* 调整按钮高度：数值越大越往上 */
-        right: 20px;
+        position: absolute;   /* left/top 由 JS 按背景图坐标计算，位置见 elementPositions 里的 .gift-btn */
         --btn-scale: 1.8; /* 调整按钮大小（1 = 原始大小） */
         transform: scale(var(--btn-scale));
         transform-origin: center center;
         filter: none;   /* 未选中时没有光晕 */
-        transition: all 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
+        transition: transform 0.3s ease, filter 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
         cursor: pointer;
         pointer-events: auto;
         z-index: 998;
@@ -1288,7 +1286,14 @@
             scale: 1.6,   // ⬅️ 第三个袜子的大小（1.5 = 原来的默认大小）
             rotate: -20     // ⬅️ 第三个袜子的旋转角度（度，正数顺时针）
           }
-          // 抽奖按钮使用固定定位，不在此配置中
+          ,
+          {
+            selector: '.element.gift-btn',
+            targetX: 3600,  // ⬅️ 抽奖按钮的X位置（背景图坐标，和三棵树同一套坐标系）
+            targetY: 1470,  // ⬅️ 抽奖按钮的Y位置
+            anchorX: 0.5,
+            anchorY: 0.5
+          }
         ];
         
         // 计算元素在 cover 模式下的位置
@@ -1374,10 +1379,6 @@
           elementPositions.forEach(config => {
             const elements = document.querySelectorAll(config.selector);
             elements.forEach(element => {
-              // 跳过抽奖按钮，它使用固定定位
-              if (element.classList.contains('gift-btn') || element.type === 'submit') {
-                return;
-              }
               calculateElementPosition(
                 element,
                 config.targetX,
