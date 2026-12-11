@@ -32,7 +32,7 @@ GRANT_TIME = "00:00"        # Daily grant time (Pacific, 24-hour, e.g. "08:30")
 POINTS_TO_ADD = 100
 POINTS_COLUMN = "points"    # Change to "self_points" to grant that column instead
 
-TEST_EVERY_MINUTES = 5      # Testing: 5 = grant every 5 minutes (GRANT_TIME is ignored)
+TEST_EVERY_MINUTES = 120      # Testing: 5 = grant every 5 minutes (GRANT_TIME is ignored)
                             # Must be 0 in production. Number only, no quotes.
 # =====================================================================
 
