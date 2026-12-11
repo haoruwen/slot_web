@@ -173,7 +173,7 @@
     .button-image-2.positioned,
     .bg-container .element.button-image-1.positioned,
     .bg-container .element.button-image-2.positioned {
-        opacity: 0.8;
+        opacity: 0.85;
         visibility: visible;
     }
     
@@ -301,21 +301,18 @@
       imageUrl: "{{ url_for('static', filename='background/board_no_text.png') }}"
     };
     
-    // 元素位置配置
-    // targetX/targetY: 元素在背景图上的坐标（像素）
-    // anchorX/anchorY: 元素的锚点 (0=左上, 0.5=中心, 1=右下)
     const elementPositions = [
       {
         selector: '.element.button-image-1',
         targetX: 2300, // ⬅️ 修改这个值调整第一张图片的X位置
-        targetY: 900,  // ⬅️ 修改这个值调整第一张图片的Y位置
+        targetY: 790,  // ⬅️ 修改这个值调整第一张图片的Y位置
         anchorX: 0.5,
         anchorY: 0.5
       },
       {
         selector: '.element.button-image-2',
         targetX: 2300, // ⬅️ 修改这个值调整第二张图片的X位置
-        targetY: 1500,  // ⬅️ 修改这个值调整第二张图片的Y位置
+        targetY: 1390,  // ⬅️ 修改这个值调整第二张图片的Y位置
         anchorX: 0.5,
         anchorY: 0.5
       }
