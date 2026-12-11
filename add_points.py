@@ -27,7 +27,7 @@ from datetime import datetime, date, time, timedelta
 from zoneinfo import ZoneInfo
 
 # ===================== Settings (edit only here) =====================
-START_DATE = "2026-12-11"   # First day to grant (Pacific date)
+START_DATE = "2026-12-10"   # First day to grant (Pacific date)
 GRANT_TIME = "00:00"        # Daily grant time (Pacific, 24-hour, e.g. "08:30")
 POINTS_TO_ADD = 100
 POINTS_COLUMN = "points"    # Change to "self_points" to grant that column instead
